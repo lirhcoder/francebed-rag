@@ -1,0 +1,97 @@
+# Agent 路由 & 配置
+
+router:
+  description: "查询意图分类器，将用户查询路由到合适的专家Agent"
+  intent_rules:
+    # 精确匹配优先
+    - pattern: "[A-Z]{2,5}[-\\s]?\\d{2,5}[A-Z]?"
+      intent: product_lookup
+      agent: product
+      mode: exact
+
+    # 意图关键词映射
+    - keywords: ["レンタル", "借りる", "貸し出し", "租赁", "rental"]
+      intent: service_inquiry
+      agent: service
+
+    - keywords: ["おすすめ", "選び方", "どれがいい", "推荐", "recommend"]
+      intent: purchase_advice
+      agents: [guide, product]  # 多Agent协作
+
+    - keywords: ["使い方", "操作", "設定", "停電", "说明书"]
+      intent: operation_guide
+      agent: product
+      mode: manual_section
+
+    - keywords: ["とは", "意味", "what is", "什么是"]
+      intent: definition
+      agent: glossary_first  # 先查术语，再补充
+
+    - keywords: ["会社", "歴史", "理念", "社長", "company"]
+      intent: company_info
+      agent: company
+
+    - keywords: ["褥瘡", "認知症", "介護", "徘徊", "ケア"]
+      intent: care_knowledge
+      agent: care
+
+  # 无法匹配时的默认行为
+  fallback:
+    strategy: vector_search_all
+    then_route_by_top_result_directory: true
+
+agents:
+  product:
+    description: "产品专家 - 回答产品规格、型号、对比等问题"
+    knowledge_dirs:
+      - "knowledge/products/**"
+    search_modes:
+      exact: "从_index.json精确查找型号"
+      semantic: "向量+BM25混合检索产品描述"
+      compare: "读取多个产品文件生成对比表"
+    response_template: |
+      产品信息来源: {source_url}
+      如需最新价格请访问官网。
+
+  care:
+    description: "介护知识专家 - 回答护理相关问题"
+    knowledge_dirs:
+      - "knowledge/guides/care/**"
+      - "knowledge/glossary/care-terms.md"
+      - "knowledge/faq/care.md"
+    can_delegate_to: [product]  # 可以调用product agent获取产品推荐
+
+  guide:
+    description: "选购/科普顾问 - 帮助用户选择合适产品"
+    knowledge_dirs:
+      - "knowledge/guides/sleep/**"
+      - "knowledge/guides/choosing/**"
+      - "knowledge/faq/sleep.md"
+      - "knowledge/faq/products.md"
+    can_delegate_to: [product]
+    chain_of_thought:
+      - "理解用户需求/困扰"
+      - "从guides中找到科学依据"
+      - "映射到产品特征要求"
+      - "委托product agent获取具体推荐"
+
+  service:
+    description: "服务流程专家 - 解答租赁、购买、改造等服务问题"
+    knowledge_dirs:
+      - "knowledge/services/**"
+      - "knowledge/faq/rental.md"
+
+  company:
+    description: "企业信息 - 回答关于France Bed公司的问题"
+    knowledge_dirs:
+      - "knowledge/company/**"
+      - "knowledge/press/**"
+
+  update:
+    description: "更新维护Agent - 定期检测变更并更新知识库"
+    schedule: "config/schedule.yaml"
+    capabilities:
+      - detect_changes
+      - generate_knowledge_files
+      - rebuild_index
+      - report_changes

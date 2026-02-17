@@ -1,0 +1,33 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Raw downloaded files (can be re-crawled)
+raw/html/
+raw/pdf/
+raw/snapshots/
+
+# Generated index (can be rebuilt)
+index/chroma/
+index/bm25.pkl
+index/manifest.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Environment
+.env
+
+# Playwright MCP logs
+.playwright-mcp/
+
+# Claude internal
+.claude/

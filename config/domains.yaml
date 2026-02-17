@@ -1,0 +1,124 @@
+# France Bed 域名爬取配置
+# 每个域名独立配置爬取规则和调度频率
+
+domains:
+  www:
+    base_url: "https://www.francebed.co.jp"
+    description: "企业官网 - 公司信息/酒店事业/安全对策"
+    check_frequency: monthly
+    sections:
+      - path: "/"
+        type: news_hub
+        check_frequency: daily  # 首页新闻区域每日检查
+        extract_pattern: "release_pdf链接"
+      - path: "/company/"
+        type: company_info
+        depth: 2
+        output_dir: "knowledge/company/"
+      - path: "/hotel/"
+        type: service
+        depth: 3
+        output_dir: "knowledge/services/hotel-service.md"
+      - path: "/linen/"
+        type: service
+        depth: 1
+        output_dir: "knowledge/services/linen-service.md"
+      - path: "/philosophy/"
+        type: company_info
+        output_dir: "knowledge/company/philosophy.md"
+      - path: "/history/"
+        type: company_info
+        output_dir: "knowledge/company/history.md"
+      - path: "/anzentaisaku/"
+        type: guide
+        depth: 2
+        output_dir: "knowledge/guides/safety/"
+      - path: "/iryofukushi/"
+        type: service
+        depth: 2
+        output_dir: "knowledge/services/"
+    pdf_patterns:
+      - "/release_pdf/*.pdf"
+
+  interior:
+    base_url: "https://interior.francebed.co.jp"
+    description: "家居/寝具BtoC - 产品/品牌/睡眠科普"
+    check_frequency: weekly
+    sections:
+      - path: "/products/category_list.php"
+        type: product_listing
+        params: [k=1, k=2, k=3, k=4, k=10, k=11, k=12, k=13, k=16, k=17, k=19, k=20, k=21, k=37, k=38, k=61]
+        follow_product_links: true
+        output_dir: "knowledge/products/interior/"
+      - path: "/brand_site/"
+        type: brand
+        depth: 3
+        output_dir: "knowledge/products/interior/"
+      - path: "/nemurinavi/"
+        type: guide
+        depth: 2
+        check_frequency: monthly
+        output_dir: "knowledge/guides/sleep/"
+      - path: "/spring/"
+        type: guide
+        depth: 2
+        output_dir: "knowledge/guides/choosing/"
+      - path: "/catalog.html"
+        type: catalog_index
+        note: "ActiBook目录入口，仅记录链接不深入爬取"
+
+  medical:
+    base_url: "https://medical.francebed.co.jp"
+    description: "医疗/介护 - 产品/说明书/科普"
+    check_frequency: weekly
+    sections:
+      - path: "/product/"
+        type: product_listing
+        depth: 3
+        output_dir: "knowledge/products/medical/"
+      - path: "/product/manual/"
+        type: pdf_download_hub
+        check_frequency: weekly
+        output_dir: "raw/pdf/manuals/"
+      - path: "/special/glossary/"
+        type: glossary
+        check_frequency: quarterly
+        output_dir: "knowledge/glossary/"
+      - path: "/special/"
+        type: guide
+        depth: 3
+        output_dir: "knowledge/guides/care/"
+      - path: "/faq/"
+        type: faq
+        output_dir: "knowledge/faq/care.md"
+      - path: "/service/rental/"
+        type: service
+        output_dir: "knowledge/services/rental-flow.md"
+      - path: "/service/sell/"
+        type: service
+        output_dir: "knowledge/services/purchase-flow.md"
+      - path: "/service/reform/"
+        type: service
+        output_dir: "knowledge/services/reform-flow.md"
+      - path: "/brand_site/"
+        type: brand
+        depth: 2
+        output_dir: "knowledge/products/medical/"
+
+  pet:
+    base_url: "https://pet.francebed.co.jp"
+    description: "宠物家具品牌"
+    check_frequency: monthly
+    sections:
+      - path: "/products/"
+        type: product_listing
+        depth: 2
+        output_dir: "knowledge/products/pet/"
+
+# 不爬取的域名
+excluded_domains:
+  - kaigoyouhinonline.francebed.co.jp  # EC商城，动态定价
+  - rehatech.francebed.co.jp           # 需登录
+  - kaigo-takuhai.com                  # 配送服务
+  - kaigo-rental.com                   # 与medical站重复
+  - francebed-bijyutsu.qloba.com       # 边缘内容

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>France Bed Knowledge Search</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif; background: #f5f5f5; color: #333; }
+
+  .header {
+    background: #1a365d; color: white; padding: 16px 24px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header .subtitle { font-size: 13px; opacity: 0.7; }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+
+  .search-box {
+    background: white; border-radius: 12px; padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px;
+  }
+
+  .search-row { display: flex; gap: 10px; }
+  .search-input {
+    flex: 1; padding: 12px 16px; border: 2px solid #e2e8f0;
+    border-radius: 8px; font-size: 16px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: #3182ce; }
+  .search-input::placeholder { color: #a0aec0; }
+
+  .search-btn {
+    padding: 12px 24px; background: #2b6cb0; color: white;
+    border: none; border-radius: 8px; font-size: 16px;
+    cursor: pointer; font-weight: 600; transition: background 0.2s;
+  }
+  .search-btn:hover { background: #2c5282; }
+  .search-btn:disabled { background: #a0aec0; cursor: wait; }
+
+  .filters {
+    display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 6px 14px; border: 1px solid #e2e8f0; border-radius: 20px;
+    background: white; font-size: 13px; cursor: pointer;
+    transition: all 0.2s; color: #4a5568;
+  }
+  .filter-btn:hover { border-color: #3182ce; color: #3182ce; }
+  .filter-btn.active { background: #ebf4ff; border-color: #3182ce; color: #2b6cb0; font-weight: 600; }
+
+  .results { display: flex; flex-direction: column; gap: 12px; }
+  .result-card {
+    background: white; border-radius: 10px; padding: 16px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-left: 4px solid #3182ce;
+    transition: box-shadow 0.2s;
+  }
+  .result-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+  .result-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .result-title { font-weight: 600; font-size: 15px; color: #1a365d; }
+  .result-score {
+    font-size: 11px; padding: 2px 8px; border-radius: 10px;
+    background: #ebf4ff; color: #2b6cb0; white-space: nowrap;
+  }
+  .result-meta { font-size: 12px; color: #718096; margin-bottom: 8px; }
+  .result-meta a { color: #3182ce; text-decoration: none; }
+  .result-meta a:hover { text-decoration: underline; }
+  .result-path { font-family: monospace; font-size: 11px; color: #a0aec0; }
+  .result-text {
+    font-size: 14px; line-height: 1.7; color: #4a5568;
+    max-height: 200px; overflow: hidden; position: relative;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .result-text.expanded { max-height: none; }
+  .expand-btn {
+    font-size: 12px; color: #3182ce; cursor: pointer;
+    border: none; background: none; padding: 4px 0; margin-top: 4px;
+  }
+
+  .type-tag {
+    display: inline-block; font-size: 11px; padding: 1px 8px;
+    border-radius: 8px; margin-right: 6px;
+  }
+  .type-product { background: #fed7d7; color: #c53030; }
+  .type-guide { background: #c6f6d5; color: #276749; }
+  .type-service { background: #fefcbf; color: #975a16; }
+  .type-company { background: #e9d8fd; color: #553c9a; }
+  .type-glossary { background: #bee3f8; color: #2a4365; }
+  .type-faq { background: #feebc8; color: #7b341e; }
+  .type-press { background: #fed7e2; color: #97266d; }
+
+  .loading { text-align: center; padding: 40px; color: #a0aec0; }
+  .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid #e2e8f0;
+    border-top: 3px solid #3182ce; border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty { text-align: center; padding: 60px 20px; color: #a0aec0; }
+  .hint { font-size: 13px; color: #a0aec0; margin-top: 12px; }
+  .hint code { background: #edf2f7; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>France Bed Knowledge Search</h1>
+    <div class="subtitle">ChromaDB + BM25 Hybrid Retrieval | 1082 chunks | multilingual-e5-large</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="search-box">
+    <div class="search-row">
+      <input type="text" class="search-input" id="query" placeholder="検索キーワードを入力 (例: 認知症 予防、電動ベッド 種類)" autofocus>
+      <button class="search-btn" id="searchBtn" onclick="doSearch()">検索</button>
+    </div>
+    <div class="filters" id="filters">
+      <button class="filter-btn active" data-cmd="all">すべて</button>
+      <button class="filter-btn" data-cmd="products">製品</button>
+      <button class="filter-btn" data-cmd="care">介護知識</button>
+      <button class="filter-btn" data-cmd="guides">睡眠/選び方</button>
+      <button class="filter-btn" data-cmd="services">サービス</button>
+      <button class="filter-btn" data-cmd="company">会社情報</button>
+      <button class="filter-btn" data-cmd="glossary">用語辞典</button>
+    </div>
+    <div class="hint">
+      例: <code>認知症 予防 方法</code> <code>電動ベッド レンタル</code> <code>マットレス 選び方</code> <code>フランスベッド 歴史</code>
+    </div>
+  </div>
+
+  <div id="results">
+    <div class="empty">
+      <p>検索キーワードを入力して検索してください</p>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentCmd = 'all';
+
+const typeLabels = {
+  product: '製品', guide: 'ガイド', service: 'サービス',
+  company: '会社', glossary: '用語', faq: 'FAQ', press: 'ニュース'
+};
+
+// Filter buttons
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentCmd = btn.dataset.cmd;
+    const q = document.getElementById('query').value.trim();
+    if (q) doSearch();
+  });
+});
+
+// Enter key
+document.getElementById('query').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+
+function clearChildren(el) {
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
+
+function createTextNode(text) {
+  return document.createTextNode(text);
+}
+
+function el(tag, attrs, ...children) {
+  const elem = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'className') elem.className = v;
+      else if (k === 'onclick') elem.addEventListener('click', v);
+      else if (k === 'href') { elem.href = v; }
+      else if (k === 'target') { elem.target = v; }
+      else if (k === 'id') { elem.id = v; }
+      else elem.setAttribute(k, v);
+    }
+  }
+  for (const child of children) {
+    if (typeof child === 'string') elem.appendChild(createTextNode(child));
+    else if (child) elem.appendChild(child);
+  }
+  return elem;
+}
+
+function showLoading() {
+  const container = document.getElementById('results');
+  clearChildren(container);
+  const div = el('div', {className: 'loading'},
+    el('div', {className: 'spinner'}),
+    el('div', {style: 'margin-top:12px'}, '検索中...')
+  );
+  container.appendChild(div);
+}
+
+function showEmpty(message) {
+  const container = document.getElementById('results');
+  clearChildren(container);
+  container.appendChild(el('div', {className: 'empty'}, el('p', null, message)));
+}
+
+function renderResults(results) {
+  const container = document.getElementById('results');
+  clearChildren(container);
+
+  results.forEach((r, i) => {
+    const ct = r.content_type || 'guide';
+    const typeLabel = typeLabels[ct] || ct;
+    const title = r.title || r.file_path.split('/').pop().replace('.md', '');
+
+    // Header
+    const titleEl = el('div', {className: 'result-title'},
+      el('span', {className: 'type-tag type-' + ct}, typeLabel),
+      title
+    );
+    const scoreEl = el('div', {className: 'result-score'}, 'score: ' + r.score);
+    const header = el('div', {className: 'result-header'}, titleEl, scoreEl);
+
+    // Meta
+    const pathEl = el('span', {className: 'result-path'}, r.file_path);
+    const meta = el('div', {className: 'result-meta'}, pathEl);
+    if (r.source_url) {
+      meta.appendChild(createTextNode(' | '));
+      meta.appendChild(el('a', {href: r.source_url, target: '_blank'}, r.source_url));
+    }
+
+    // Text content (plain text, no HTML injection)
+    const textEl = el('div', {className: 'result-text', id: 'text-' + i});
+    textEl.textContent = r.text;
+
+    // Expand button
+    const expandBtn = el('button', {
+      className: 'expand-btn',
+      onclick: function() {
+        textEl.classList.toggle('expanded');
+        this.textContent = textEl.classList.contains('expanded') ? '閉じる' : 'もっと見る';
+      }
+    }, 'もっと見る');
+
+    const card = el('div', {className: 'result-card'}, header, meta, textEl, expandBtn);
+    container.appendChild(card);
+  });
+}
+
+function doSearch() {
+  const query = document.getElementById('query').value.trim();
+  if (!query) return;
+
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true;
+  btn.textContent = '検索中...';
+  showLoading();
+
+  fetch('/api/search', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({query: query, command: currentCmd, top_k: 8})
+  })
+  .then(r => r.json())
+  .then(data => {
+    btn.disabled = false;
+    btn.textContent = '検索';
+
+    if (!data.results || data.results.length === 0) {
+      showEmpty('結果が見つかりませんでした');
+      return;
+    }
+    renderResults(data.results);
+  })
+  .catch(err => {
+    btn.disabled = false;
+    btn.textContent = '検索';
+    showEmpty('エラーが発生しました: ' + err.message);
+  });
+}
+</script>
+
+</body>
+</html>

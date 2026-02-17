@@ -1,0 +1,27 @@
+# France Bed RAG System Dependencies
+
+# ─── 爬取 & 提取 ───
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+lxml>=5.1.0              # BS4的快速解析器
+pdfplumber>=0.11.0       # PDF文本提取（表格支持好）
+
+# ─── 向量数据库 ───
+chromadb>=0.5.0
+
+# ─── Embedding ───
+sentence-transformers>=3.0.0   # multilingual-e5-large
+# 或者用API: anthropic / openai
+
+# ─── Agent框架 ───
+anthropic>=0.39.0        # Claude Agent SDK
+
+# ─── 关键词检索 ───
+rank-bm25>=0.2.2
+
+# ─── 配置 & 工具 ───
+pyyaml>=6.0
+python-frontmatter>=1.1.0  # Markdown frontmatter解析
+
+# ─── 调度 (可选) ───
+apscheduler>=3.10.0      # Python定时任务

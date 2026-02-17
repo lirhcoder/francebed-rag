@@ -1,0 +1,98 @@
+# 更新调度配置
+
+schedules:
+  # ─── 每日任务 ───
+  daily_press_check:
+    cron: "0 9 * * *"  # 每天早上9点
+    task: check_new_content
+    targets:
+      - domain: www
+        path: "/"
+        look_for: "release_pdf新链接"
+    on_change:
+      - download_pdf
+      - extract_text
+      - generate_knowledge_file
+      - incremental_index
+      - log_to_learning_log
+
+  # ─── 每周任务 ───
+  weekly_product_check:
+    cron: "0 3 * * 1"  # 每周一凌晨3点
+    task: diff_check
+    targets:
+      - domain: medical
+        section: "/product/"
+      - domain: interior
+        section: "/products/"
+    on_change:
+      - update_knowledge_file
+      - incremental_index
+      - log_to_learning_log
+    on_new_page:
+      - classify_content
+      - generate_knowledge_file
+      - incremental_index
+    on_page_gone:
+      - mark_archived
+      - log_warning
+
+  weekly_manual_check:
+    cron: "0 4 * * 1"
+    task: check_new_pdfs
+    targets:
+      - domain: medical
+        path: "/product/manual/"
+    on_new_pdf:
+      - download_pdf
+      - extract_text
+      - update_product_knowledge_file
+      - incremental_index
+
+  # ─── 每月任务 ───
+  monthly_article_check:
+    cron: "0 3 1 * *"  # 每月1号凌晨3点
+    task: diff_check
+    targets:
+      - domain: interior
+        section: "/nemurinavi/"
+      - domain: medical
+        section: "/special/"
+      - domain: medical
+        section: "/faq/"
+    on_change:
+      - update_knowledge_file
+      - incremental_index
+
+  monthly_service_check:
+    cron: "0 4 1 * *"
+    task: diff_check
+    targets:
+      - domain: medical
+        section: "/service/"
+      - domain: www
+        section: "/hotel/"
+      - domain: www
+        section: "/linen/"
+
+  # ─── 每季度任务 ───
+  quarterly_full_audit:
+    cron: "0 2 1 1,4,7,10 *"  # 1/4/7/10月1号凌晨2点
+    task: full_audit
+    actions:
+      - full_crawl_all_domains
+      - compare_all_hashes
+      - generate_change_report
+      - rebuild_full_index  # 安全网：全量重建
+      - update_qa_test_results
+      - notify_human_if_major_changes
+
+# ─── 通知配置 ───
+notifications:
+  on_major_change:
+    threshold: 10  # 超过10个文件变更时通知
+    channel: "log"  # 可改为 slack/email
+  on_error:
+    channel: "log"
+  on_page_gone:
+    channel: "log"  # 页面消失需要人工关注
